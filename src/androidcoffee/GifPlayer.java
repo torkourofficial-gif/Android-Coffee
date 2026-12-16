@@ -56,7 +56,7 @@ final class GifPlayer {
         return frameDelay;
     }
 
-    Image nextFrame() throws IOException {
+    synchronized Image nextFrame() throws IOException {
         if (finished) return null;
         applyPreviousDisposal();
 
@@ -80,12 +80,12 @@ final class GifPlayer {
         }
     }
 
-    void rewind() throws IOException {
+    synchronized void rewind() throws IOException {
         close();
         open();
     }
 
-    void close() {
+    synchronized void close() {
         if (in != null) {
             try { in.close(); } catch (IOException ignored) { }
             in = null;
