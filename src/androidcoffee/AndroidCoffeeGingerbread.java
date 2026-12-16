@@ -213,8 +213,15 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
 
         /* GIF is decoded inside the MIDlet; only the current frame is retained. */
         private void drawWallpaper(Graphics g, int w, int h) {
-            if (wallpaperFrame != null) {
-                g.drawImage(wallpaperFrame, 0, 0, Graphics.TOP | Graphics.LEFT);
+            if (wallpaperPlayer != null) {
+                synchronized (wallpaperPlayer) {
+                    if (wallpaperFrame != null) {
+                        g.drawImage(wallpaperFrame, 0, 0, Graphics.TOP | Graphics.LEFT);
+                    } else {
+                        g.setColor(8, 8, 12);
+                        g.fillRect(0, 0, w, h);
+                    }
+                }
             } else {
                 g.setColor(8, 8, 12);
                 g.fillRect(0, 0, w, h);
