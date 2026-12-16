@@ -63,7 +63,8 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         }
 
         public void run() {
-            while (running) {
+            Thread self = Thread.currentThread();
+            while (running && animator == self) {
                 animation = (animation + 3) % 360;
                 if (slide < targetSlide) slide += 12;
                 else if (slide > targetSlide) slide -= 12;
@@ -253,7 +254,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             g.fillRoundRect(x, y, 32, 32, 7, 7);
             g.setColor(0xFFFFFF);
             g.setFont(bold);
-            String[] glyphs = {"M", "e", "♪", "▧", "C", "31", "⚙", "●"};
+            String[] glyphs = {"M", "W", ">", "#", "C", "31", "*", "O"};
             g.drawString(glyphs[index], x + 16, y + 8, Graphics.HCENTER | Graphics.TOP);
         }
 
