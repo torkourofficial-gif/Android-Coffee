@@ -55,37 +55,70 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         private Image dockBackground;
         private Image batteryIcon;
         private Image signalIcon;
+        private boolean wifiAvailable;
 
         GingerbreadCanvas() {
             setFullScreenMode(true);
-            appIcons[0] = loadAsset("sms.png");
-            appIcons[1] = loadAsset("browser.png");
-            appIcons[2] = loadAsset("music.png");
-            appIcons[3] = loadAsset("gallery.png");
-            appIcons[4] = loadAsset("contacts.png");
-            appIcons[5] = loadAsset("calendar.png");
-            appIcons[6] = loadAsset("settings.png");
-            appIcons[7] = loadAsset("video_recorder.png");
-            phoneDock = loadAsset("phone_dock.png");
-            appDrawerDock = loadAsset("launcher_dock.png");
-            browserDock = loadAsset("browser.png");
-            dockBackground = loadAsset("dock.png");
-            batteryIcon = loadAsset("stat_sys_battery_unknown (1).png");
-            signalIcon = loadAsset("stat_sys_r_signal_0_cdma.png");
+            appIcons[0] = loadAsset("sms.png", 32, 32);
+            appIcons[1] = loadAsset("browser.png", 32, 32);
+            appIcons[2] = loadAsset("music.png", 32, 32);
+            appIcons[3] = loadAsset("gallery.png", 32, 32);
+            appIcons[4] = loadAsset("contacts.png", 32, 32);
+            appIcons[5] = loadAsset("calendar.png", 32, 32);
+            appIcons[6] = loadAsset("settings.png", 32, 32);
+            appIcons[7] = loadAsset("video_recorder.png", 32, 32);
+            phoneDock = loadAsset("phone_dock.png", 32, 32);
+            appDrawerDock = loadAsset("launcher_dock.png", 32, 32);
+            browserDock = loadAsset("browser.png", 32, 32);
+            dockBackground = loadAsset("dock.png", getWidth(), 48);
+            batteryIcon = loadAsset("stat_sys_battery_unknown (1).png", 12, 16);
+            signalIcon = loadAsset("stat_sys_r_signal_0_cdma.png", 16, 16);
+            wifiAvailable = detectWifiSupport();
         }
 
-        private Image loadAsset(String name) {
+        private Image loadAsset(String name, int width, int height) {
             try {
-                return Image.createImage("/gingerbread/" + name);
+                Image original = Image.createImage("/gingerbread/" + name);
+                return scaleImage(original, width, height);
             } catch (IOException e) {
                 return null;
             }
+        }
+
+        /* MIDP has no drawImage scaling operation: use nearest-neighbour RGB scaling. */
+        private Image scaleImage(Image source, int width, int height) {
+            int sw = source.getWidth();
+            int sh = source.getHeight();
+            int[] sourcePixels = new int[sw * sh];
+            int[] scaledPixels = new int[width * height];
+            source.getRGB(sourcePixels, 0, sw, 0, 0, sw, sh);
+            int x;
+            int y;
+            for (y = 0; y < height; y++) {
+                int sy = y * sh / height;
+                for (x = 0; x < width; x++) {
+                    int sx = x * sw / width;
+                    scaledPixels[y * width + x] = sourcePixels[sy * sw + sx];
+                }
+            }
+            return Image.createRGBImage(scaledPixels, width, height, true);
         }
 
         private void drawAsset(Graphics g, Image img, int centerX, int centerY) {
             if (img != null) {
                 g.drawImage(img, centerX, centerY, Graphics.HCENTER | Graphics.VCENTER);
             }
+        }
+
+        /* MIDP has no standard Wi-Fi hardware query. Allow a JBed property override;
+           the HTC S730 is known to include Wi-Fi. */
+        private boolean detectWifiSupport() {
+            String setting = System.getProperty("androidcoffee.wifi");
+            if (setting != null) {
+                return "true".equalsIgnoreCase(setting) || "1".equals(setting);
+            }
+            String platform = System.getProperty("microedition.platform");
+            return platform != null && platform.toUpperCase().indexOf("S730") >= 0;
         }
 
         void resume() {
@@ -218,16 +251,23 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             g.setColor(0xFFFFFF);
             g.fillRect(63, 11, 2, 2);
             g.fillRect(70, 11, 2, 2);
-            // Gingerbread status icons: use the repository's original PNG assets.
-            drawWifi(g, w - 104, 5);
-            drawAsset(g, signalIcon, w - 71, 11);
-            drawAsset(g, batteryIcon, w - 49, 11);
-            g.setColor(0xBFC3C5);
-            g.drawArc(w - 29, 5, 13, 13, 0, 300);
-            g.drawLine(w - 22, 2, w - 22, 7);
+            // Use the supplied signal/battery PNGs; show Wi-Fi only on supported devices.
+            int right = w - 7;
             g.setColor(0xFFFFFF);
             g.setFont(bold);
-            g.drawString("6:00", w - 7, 2, Graphics.TOP | Graphics.RIGHT);
+            g.drawString("6:00", right, 2, Graphics.TOP | Graphics.RIGHT);
+            right -= g.getFont().stringWidth("6:00") + 8;
+            g.setColor(0xBFC3C5);
+            g.drawArc(right - 13, 5, 13, 13, 0, 300);
+            g.drawLine(right - 6, 2, right - 6, 7);
+            right -= 22;
+            drawAsset(g, batteryIcon, right - 6, 11);
+            right -= 22;
+            drawAsset(g, signalIcon, right - 8, 11);
+            right -= 22;
+            if (wifiAvailable) {
+                drawWifi(g, right - 10, 5);
+            }
         }
 
         private void drawWifi(Graphics g, int x, int y) {
