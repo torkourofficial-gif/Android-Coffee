@@ -53,6 +53,8 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         private Image appDrawerDock;
         private Image browserDock;
         private Image dockBackground;
+        private Image nexusWallpaper;
+        private int[] shadeRow;
         private Image batteryIcon;
         private Image signalIcon;
         private boolean wifiAvailable;
@@ -71,6 +73,8 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             appDrawerDock = loadAsset("launcher_dock.png", 48, 48);
             browserDock = loadAsset("browser.png", 48, 48);
             dockBackground = loadAssetOriginal("dock.png");
+            nexusWallpaper = loadAssetOriginal("nexuswallpaper.gif");
+            shadeRow = new int[getWidth() * 8];
             batteryIcon = loadAsset("stat_sys_battery_unknown (1).png", 12, 16);
             signalIcon = loadAsset("stat_sys_r_signal_0_cdma.png", 16, 16);
             wifiAvailable = detectWifiSupport();
@@ -181,78 +185,31 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         }
 
         /*
-         * Gingerbread's Nexus live wallpaper: a smoky charcoal backdrop with
-         * small luminous square particles and long, fading horizontal/vertical
-         * trails. The particle positions are calculated, not stored as frames.
+         * Use the supplied animated Nexus wallpaper GIF as the actual background.
+         * A subtle black overlay darkens it; the lower half receives a stronger
+         * alpha gradient so the launcher icons remain legible.
          */
         private void drawWallpaper(Graphics g, int w, int h) {
-            int i;
-            for (i = 0; i < h; i += 4) {
-                int shade = 5 + (i * 13 / h);
-                g.setColor(shade, shade, shade + 3);
-                g.fillRect(0, i, w, 4);
+            if (nexusWallpaper != null) {
+                g.drawImage(nexusWallpaper, 0, 0, Graphics.TOP | Graphics.LEFT);
+            } else {
+                g.setColor(8, 8, 12);
+                g.fillRect(0, 0, w, h);
             }
 
-            // Soft grey-violet atmospheric bands near the lower horizon.
-            int horizon = h * 3 / 5;
-            for (i = 0; i < 18; i++) {
-                int y = horizon + i * 3;
-                int shade = 34 + (17 - i) * 2;
-                g.setColor(shade, shade - 2, shade + 13);
-                g.drawLine(0, y + (i / 3), w, y - 4 + (i / 3));
+            int bandHeight = 8;
+            int y;
+            for (y = 0; y < h; y += bandHeight) {
+                int progress = y * 255 / h;
+                int alpha = 34 + progress * 42 / 255;
+                int pixel = (alpha << 24);
+                int i;
+                for (i = 0; i < shadeRow.length; i++) {
+                    shadeRow[i] = pixel;
+                }
+                int rows = Math.min(bandHeight, h - y);
+                g.drawRGB(shadeRow, 0, w, 0, y, w, rows, true);
             }
-            g.setColor(24, 25, 31);
-            g.fillRect(0, h * 3 / 4, w, h / 4);
-
-            int phase = animation;
-            int x1 = (phase * 3 + w / 5) % (w + 36) - 18;
-            int y1 = h / 5 + (phase / 3) % (h / 3);
-            drawNexusParticle(g, x1, y1, true, 1, 62, 220, 62, 42);
-
-            int x2 = (w - (phase * 2 + w / 3) % (w + 40));
-            int y2 = h / 3 + (phase / 4) % (h / 3);
-            drawNexusParticle(g, x2, y2, false, -1, 40, 125, 245, 48);
-
-            int x3 = (phase * 2 + w / 7) % (w + 30) - 15;
-            int y3 = h * 2 / 3 + (phase / 5) % (h / 4);
-            drawNexusParticle(g, x3, y3, true, -1, 245, 220, 70, 34);
-
-            int x4 = (w - (phase * 3 + w / 2) % (w + 30));
-            int y4 = h / 2 + (phase / 6) % (h / 3);
-            drawNexusParticle(g, x4, y4, false, 1, 230, 55, 55, 38);
-
-            // A few smaller, slower particles add depth without heavy buffers.
-            int x5 = (phase + w / 2) % (w + 20) - 10;
-            int y5 = h / 4 + (phase / 7) % (h / 2);
-            drawNexusParticle(g, x5, y5, true, 1, 60, 205, 85, 22);
-            int x6 = (w - (phase + w / 4) % (w + 20));
-            int y6 = h * 3 / 4 - (phase / 8) % (h / 4);
-            drawNexusParticle(g, x6, y6, false, -1, 45, 135, 235, 24);
-        }
-
-        private void drawNexusParticle(Graphics g, int x, int y, boolean vertical,
-                                       int direction, int red, int green, int blue, int tail) {
-            int i;
-            // Broad, dim outer trail.
-            for (i = tail; i > 0; i -= 4) {
-                int px = vertical ? x : x - direction * i;
-                int py = vertical ? y - direction * i : y;
-                int intensity = Math.max(1, 22 - (i * 18 / tail));
-                g.setColor(red * intensity / 255, green * intensity / 255,
-                           blue * intensity / 255);
-                if (vertical) g.fillRect(px - 2, py, 5, 4);
-                else g.fillRect(px, py - 2, 4, 5);
-            }
-
-            // Compact luminous square with a soft halo.
-            g.setColor(red / 7, green / 7, blue / 7);
-            g.fillRect(x - 7, y - 7, 14, 14);
-            g.setColor(red / 3, green / 3, blue / 3);
-            g.fillRect(x - 4, y - 4, 8, 8);
-            g.setColor(red, green, blue);
-            g.fillRect(x - 2, y - 2, 5, 5);
-            g.setColor(255, 255, 235);
-            g.fillRect(x - 1, y - 1, 2, 2);
         }
 
         private void drawPage(Graphics g, int x, int w, int h, int p) {
