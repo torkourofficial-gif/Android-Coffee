@@ -5,6 +5,7 @@ import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import javax.microedition.lcdui.Image;
+import javax.microedition.lcdui.Graphics;
 
 /**
  * Small GIF89a player for MIDP 2.0 / CLDC 1.1.
@@ -34,6 +35,9 @@ final class GifPlayer {
     private int gceTransparent = -1;
     private int frameDelay = 100;
     private boolean finished;
+    private final int[] outputPixels;
+    private final Image outputImage;
+    private final Graphics outputGraphics;
 
     GifPlayer(String resource, int width, int height,
               int topDarkening, int bottomDarkening) throws IOException {
@@ -42,6 +46,9 @@ final class GifPlayer {
         this.targetHeight = height;
         this.topDarkening = topDarkening;
         this.bottomDarkening = bottomDarkening;
+        this.outputPixels = new int[width * height];
+        this.outputImage = Image.createImage(width, height);
+        this.outputGraphics = outputImage.getGraphics();
         open();
     }
 
@@ -255,7 +262,7 @@ final class GifPlayer {
         }
         int cropX = (scaledWidth - targetWidth) / 2;
         int cropY = (scaledHeight - targetHeight) / 2;
-        int[] output = new int[targetWidth * targetHeight];
+        int[] output = outputPixels;
         int y;
         for (y = 0; y < targetHeight; y++) {
             int sy = (y + cropY) * screenHeight / scaledHeight;
@@ -272,7 +279,9 @@ final class GifPlayer {
                         | (red << 16) | (green << 8) | blue;
             }
         }
-        return Image.createRGBImage(output, targetWidth, targetHeight, false);
+        outputGraphics.drawRGB(output, 0, targetWidth, 0, 0,
+                               targetWidth, targetHeight, false);
+        return outputImage;
     }
 
     private int[] readPalette(int count) throws IOException {
