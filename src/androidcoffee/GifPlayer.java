@@ -332,6 +332,8 @@ final class GifPlayer {
         int endCode = clearCode + 1;
         int[] prefix = new int[4096];
         byte[] suffix = new byte[4096];
+        int base;
+        for (base = 0; base < clearCode; base++) suffix[base] = (byte) base;
         byte[] stack = new byte[4097];
         byte[] output = new byte[expected];
         int codeSize = minimumCodeSize + 1;
@@ -394,10 +396,7 @@ final class GifPlayer {
     }
 
     private static int readCode(byte[] data, int bitPosition, int size) {
-        int bytePosition = bitPosition >> 3;
-        if (bytePosition + 2 >= data.length) {
-            if (bytePosition >= data.length) return -1;
-        }
+        if (bitPosition < 0 || bitPosition + size > data.length * 8) return -1;
         int value = 0;
         int bit;
         for (bit = 0; bit < size; bit++) {
