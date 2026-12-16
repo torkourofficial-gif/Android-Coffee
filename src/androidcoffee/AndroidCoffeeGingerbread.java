@@ -59,30 +59,34 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
 
         GingerbreadCanvas() {
             setFullScreenMode(true);
-            appIcons[0] = loadAsset("sms.png", 32, 32);
-            appIcons[1] = loadAsset("browser.png", 32, 32);
-            appIcons[2] = loadAsset("music.png", 32, 32);
-            appIcons[3] = loadAsset("gallery.png", 32, 32);
-            appIcons[4] = loadAsset("contacts.png", 32, 32);
-            appIcons[5] = loadAsset("calendar.png", 32, 32);
-            appIcons[6] = loadAsset("settings.png", 32, 32);
-            appIcons[7] = loadAsset("video_recorder.png", 32, 32);
-            phoneDock = loadAsset("phone_dock.png", 32, 32);
-            appDrawerDock = loadAsset("launcher_dock.png", 32, 32);
-            browserDock = loadAsset("browser.png", 32, 32);
-            dockBackground = loadAsset("dock.png", getWidth(), 48);
+            appIcons[0] = loadAsset("sms.png", 48, 48);
+            appIcons[1] = loadAsset("browser.png", 48, 48);
+            appIcons[2] = loadAsset("music.png", 48, 48);
+            appIcons[3] = loadAsset("gallery.png", 48, 48);
+            appIcons[4] = loadAsset("contacts.png", 48, 48);
+            appIcons[5] = loadAsset("calendar.png", 48, 48);
+            appIcons[6] = loadAsset("settings.png", 48, 48);
+            appIcons[7] = loadAsset("video_recorder.png", 48, 48);
+            phoneDock = loadAsset("phone_dock.png", 48, 48);
+            appDrawerDock = loadAsset("launcher_dock.png", 48, 48);
+            browserDock = loadAsset("browser.png", 48, 48);
+            dockBackground = loadAssetOriginal("dock.png");
             batteryIcon = loadAsset("stat_sys_battery_unknown (1).png", 12, 16);
             signalIcon = loadAsset("stat_sys_r_signal_0_cdma.png", 16, 16);
             wifiAvailable = detectWifiSupport();
         }
 
-        private Image loadAsset(String name, int width, int height) {
+        private Image loadAssetOriginal(String name) {
             try {
-                Image original = Image.createImage("/gingerbread/" + name);
-                return scaleImage(original, width, height);
+                return Image.createImage("/gingerbread/" + name);
             } catch (IOException e) {
                 return null;
             }
+        }
+
+        private Image loadAsset(String name, int width, int height) {
+            Image original = loadAssetOriginal(name);
+            return original == null ? null : scaleImage(original, width, height);
         }
 
         /* MIDP has no drawImage scaling operation: use nearest-neighbour RGB scaling. */
@@ -176,49 +180,79 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             drawDock(g, w, h);
         }
 
+        /*
+         * Gingerbread's Nexus live wallpaper: a smoky charcoal backdrop with
+         * small luminous square particles and long, fading horizontal/vertical
+         * trails. The particle positions are calculated, not stored as frames.
+         */
         private void drawWallpaper(Graphics g, int w, int h) {
             int i;
-            for (i = 0; i < h; i += 8) {
-                int c = 10 + (i * 24 / h);
-                g.setColor(c, c, c + 3);
-                g.fillRect(0, i, w, 8);
+            for (i = 0; i < h; i += 4) {
+                int shade = 5 + (i * 13 / h);
+                g.setColor(shade, shade, shade + 3);
+                g.fillRect(0, i, w, 4);
             }
-            // Soft horizon glow.
-            for (i = 0; i < 7; i++) {
-                int y = h * 3 / 5 + i * 3;
-                g.setColor(65 + i * 4, 62 + i * 3, 83 + i * 4);
-                g.drawLine(0, y, w, y - 5);
+
+            // Soft grey-violet atmospheric bands near the lower horizon.
+            int horizon = h * 3 / 5;
+            for (i = 0; i < 18; i++) {
+                int y = horizon + i * 3;
+                int shade = 34 + (17 - i) * 2;
+                g.setColor(shade, shade - 2, shade + 13);
+                g.drawLine(0, y + (i / 3), w, y - 4 + (i / 3));
             }
-            // Animated neon beams inspired by Gingerbread's live wallpaper.
-            int greenX = (w * 3 / 5 + animation * 2) % (w + 40) - 20;
-            int blueX = (w / 3 + animation) % (w + 30) - 15;
-            int yellowX = (w * 4 / 5 - animation) % (w + 30);
-            glowVertical(g, greenX, h / 8, h / 2, 20, 220, 45);
-            glowVertical(g, blueX, h / 2, h * 4 / 5, 30, 125, 245);
-            glowVertical(g, yellowX, h * 2 / 3, h + 10, 245, 220, 80);
-            int beamY = h / 3 + (animation % 90);
-            glowHorizontal(g, 0, beamY, w, 12, 170, 35, 40);
-            glowHorizontal(g, w / 2, h / 4 + (animation % 55), w, 5, 20, 115, 220);
+            g.setColor(24, 25, 31);
+            g.fillRect(0, h * 3 / 4, w, h / 4);
+
+            int phase = animation;
+            int x1 = (phase * 3 + w / 5) % (w + 36) - 18;
+            int y1 = h / 5 + (phase / 3) % (h / 3);
+            drawNexusParticle(g, x1, y1, true, 1, 62, 220, 62, 42);
+
+            int x2 = (w - (phase * 2 + w / 3) % (w + 40));
+            int y2 = h / 3 + (phase / 4) % (h / 3);
+            drawNexusParticle(g, x2, y2, false, -1, 40, 125, 245, 48);
+
+            int x3 = (phase * 2 + w / 7) % (w + 30) - 15;
+            int y3 = h * 2 / 3 + (phase / 5) % (h / 4);
+            drawNexusParticle(g, x3, y3, true, -1, 245, 220, 70, 34);
+
+            int x4 = (w - (phase * 3 + w / 2) % (w + 30));
+            int y4 = h / 2 + (phase / 6) % (h / 3);
+            drawNexusParticle(g, x4, y4, false, 1, 230, 55, 55, 38);
+
+            // A few smaller, slower particles add depth without heavy buffers.
+            int x5 = (phase + w / 2) % (w + 20) - 10;
+            int y5 = h / 4 + (phase / 7) % (h / 2);
+            drawNexusParticle(g, x5, y5, true, 1, 60, 205, 85, 22);
+            int x6 = (w - (phase + w / 4) % (w + 20));
+            int y6 = h * 3 / 4 - (phase / 8) % (h / 4);
+            drawNexusParticle(g, x6, y6, false, -1, 45, 135, 235, 24);
         }
 
-        private void glowVertical(Graphics g, int x, int y1, int y2, int r, int gr, int b) {
-            g.setColor(r / 5, gr / 5, b / 5);
-            g.fillRect(x - 8, y1, 16, y2 - y1);
-            g.setColor(r / 2, gr / 2, b / 2);
-            g.fillRect(x - 3, y1, 6, y2 - y1);
-            g.setColor(r, gr, b);
-            g.fillRect(x - 1, y1, 2, y2 - y1);
-            g.fillRect(x - 1, y1, 2, 8);
-        }
+        private void drawNexusParticle(Graphics g, int x, int y, boolean vertical,
+                                       int direction, int red, int green, int blue, int tail) {
+            int i;
+            // Broad, dim outer trail.
+            for (i = tail; i > 0; i -= 4) {
+                int px = vertical ? x : x - direction * i;
+                int py = vertical ? y - direction * i : y;
+                int intensity = Math.max(1, 22 - (i * 18 / tail));
+                g.setColor(red * intensity / 255, green * intensity / 255,
+                           blue * intensity / 255);
+                if (vertical) g.fillRect(px - 2, py, 5, 4);
+                else g.fillRect(px, py - 2, 4, 5);
+            }
 
-        private void glowHorizontal(Graphics g, int x, int y, int width, int thick,
-                                    int r, int gr, int b) {
-            g.setColor(r / 6, gr / 6, b / 6);
-            g.fillRect(x, y - thick, width, thick * 3);
-            g.setColor(r / 2, gr / 2, b / 2);
-            g.fillRect(x, y, width, 2);
-            g.setColor(r, gr, b);
-            g.drawLine(x, y, x + width, y);
+            // Compact luminous square with a soft halo.
+            g.setColor(red / 7, green / 7, blue / 7);
+            g.fillRect(x - 7, y - 7, 14, 14);
+            g.setColor(red / 3, green / 3, blue / 3);
+            g.fillRect(x - 4, y - 4, 8, 8);
+            g.setColor(red, green, blue);
+            g.fillRect(x - 2, y - 2, 5, 5);
+            g.setColor(255, 255, 235);
+            g.fillRect(x - 1, y - 1, 2, 2);
         }
 
         private void drawPage(Graphics g, int x, int w, int h, int p) {
@@ -327,10 +361,10 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             for (col = 0; col < 4; col++) {
                 int xx = x + 22 + (col % 2) * (w / 2);
                 int yy = 65 + (col / 2) * 76;
-                drawAsset(g, appIcons[start + col], xx + 16, yy + 16);
+                drawAsset(g, appIcons[start + col], xx + 24, yy + 24);
                 g.setColor(0xFFFFFF);
                 g.setFont(small);
-                g.drawString(labels[start + col], xx + 16, yy + 43,
+                g.drawString(labels[start + col], xx + 24, yy + 53,
                              Graphics.HCENTER | Graphics.TOP);
             }
         }
