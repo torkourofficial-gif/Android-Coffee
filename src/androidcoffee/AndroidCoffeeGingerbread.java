@@ -109,7 +109,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                 long elapsed = now - previous;
                 previous = now;
                 if (elapsed > 60) elapsed = 60;
-                animation = (animation + (int)(elapsed / 3)) % 360;
+                animation = (animation + (int)(elapsed / 24)) % 360;
 
                 // Ease toward the selected page instead of moving in coarse 12px jumps.
                 int distance = targetSlide - slide;
