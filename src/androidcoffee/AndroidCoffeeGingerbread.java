@@ -53,8 +53,9 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         private Image appDrawerDock;
         private Image browserDock;
         private Image dockBackground;
-        private Image nexusWallpaper;
-        private int[] shadeRow;
+        private final Image[] wallpaperFrames = new Image[12];
+        private int wallpaperFrame = 0;
+        private long wallpaperElapsed = 0;
         private Image batteryIcon;
         private Image signalIcon;
         private boolean wifiAvailable;
@@ -73,8 +74,16 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             appDrawerDock = loadAsset("launcher_dock.png", 48, 48);
             browserDock = loadAsset("browser.png", 48, 48);
             dockBackground = loadAssetOriginal("dock.png");
-            nexusWallpaper = loadAssetOriginal("nexuswallpaper.gif");
-            shadeRow = new int[getWidth() * 8];
+            int frame;
+            for (frame = 0; frame < wallpaperFrames.length; frame++) {
+                String number = frame < 10 ? "0" + frame : "" + frame;
+                Image source = loadAssetOriginal("nexus_frame_" + number + ".png");
+                if (source != null && (source.getWidth() != getWidth()
+                        || source.getHeight() != getHeight())) {
+                    source = scaleImage(source, getWidth(), getHeight());
+                }
+                wallpaperFrames[frame] = source;
+            }
             batteryIcon = loadAsset("stat_sys_battery_unknown (1).png", 12, 16);
             signalIcon = loadAsset("stat_sys_r_signal_0_cdma.png", 16, 16);
             wifiAvailable = detectWifiSupport();
@@ -150,7 +159,12 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                 long elapsed = now - previous;
                 previous = now;
                 if (elapsed > 60) elapsed = 60;
-                animation = (animation + (int)(elapsed / 24)) % 360;
+                wallpaperElapsed += elapsed;
+                while (wallpaperElapsed >= 100) {
+                    wallpaperElapsed -= 100;
+                    wallpaperFrame++;
+                    if (wallpaperFrame >= wallpaperFrames.length) wallpaperFrame = 0;
+                }
 
                 // Ease toward the selected page instead of moving in coarse 12px jumps.
                 int distance = targetSlide - slide;
@@ -185,30 +199,17 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         }
 
         /*
-         * Use the supplied animated Nexus wallpaper GIF as the actual background.
-         * A subtle black overlay darkens it; the lower half receives a stronger
-         * alpha gradient so the launcher icons remain legible.
+         * Animated full-screen Nexus wallpaper. The GIF is pre-decoded into
+         * 12 full-screen PNG frames because MIDP Image.createImage() only
+         * guarantees a static image, not animated-GIF playback.
          */
         private void drawWallpaper(Graphics g, int w, int h) {
-            if (nexusWallpaper != null) {
-                g.drawImage(nexusWallpaper, 0, 0, Graphics.TOP | Graphics.LEFT);
+            Image frame = wallpaperFrames[wallpaperFrame];
+            if (frame != null) {
+                g.drawImage(frame, 0, 0, Graphics.TOP | Graphics.LEFT);
             } else {
                 g.setColor(8, 8, 12);
                 g.fillRect(0, 0, w, h);
-            }
-
-            int bandHeight = 8;
-            int y;
-            for (y = 0; y < h; y += bandHeight) {
-                int progress = y * 255 / h;
-                int alpha = 34 + progress * 42 / 255;
-                int pixel = (alpha << 24);
-                int i;
-                for (i = 0; i < shadeRow.length; i++) {
-                    shadeRow[i] = pixel;
-                }
-                int rows = Math.min(bandHeight, h - y);
-                g.drawRGB(shadeRow, 0, w, 0, y, w, rows, true);
             }
         }
 
