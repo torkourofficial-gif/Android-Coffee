@@ -5,6 +5,8 @@ import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
 import javax.microedition.lcdui.Font;
 import javax.microedition.lcdui.Graphics;
+import javax.microedition.lcdui.Image;
+import java.io.IOException;
 
 /**
  * Android Coffee - Gingerbread launcher UI prototype.
@@ -46,9 +48,44 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         private final Font small = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL);
         private final Font normal = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM);
         private final Font bold = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_MEDIUM);
+        private final Image[] appIcons = new Image[8];
+        private Image phoneDock;
+        private Image appDrawerDock;
+        private Image browserDock;
+        private Image dockBackground;
+        private Image batteryIcon;
+        private Image signalIcon;
 
         GingerbreadCanvas() {
             setFullScreenMode(true);
+            appIcons[0] = loadAsset("sms.png");
+            appIcons[1] = loadAsset("browser.png");
+            appIcons[2] = loadAsset("music.png");
+            appIcons[3] = loadAsset("gallery.png");
+            appIcons[4] = loadAsset("contacts.png");
+            appIcons[5] = loadAsset("calendar.png");
+            appIcons[6] = loadAsset("settings.png");
+            appIcons[7] = loadAsset("video_recorder.png");
+            phoneDock = loadAsset("phone_dock.png");
+            appDrawerDock = loadAsset("launcher_dock.png");
+            browserDock = loadAsset("browser.png");
+            dockBackground = loadAsset("dock.png");
+            batteryIcon = loadAsset("stat_sys_battery_unknown (1).png");
+            signalIcon = loadAsset("stat_sys_r_signal_0_cdma.png");
+        }
+
+        private Image loadAsset(String name) {
+            try {
+                return Image.createImage("/gingerbread/" + name);
+            } catch (IOException e) {
+                return null;
+            }
+        }
+
+        private void drawAsset(Graphics g, Image img, int centerX, int centerY) {
+            if (img != null) {
+                g.drawImage(img, centerX, centerY, Graphics.HCENTER | Graphics.VCENTER);
+            }
         }
 
         void resume() {
@@ -66,14 +103,25 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
 
         public void run() {
             Thread self = Thread.currentThread();
+            long previous = System.currentTimeMillis();
             while (running && animator == self) {
-                animation = (animation + 3) % 360;
-                if (slide < targetSlide) slide += 12;
-                else if (slide > targetSlide) slide -= 12;
-                if (Math.abs(slide - targetSlide) < 12) slide = targetSlide;
+                long now = System.currentTimeMillis();
+                long elapsed = now - previous;
+                previous = now;
+                if (elapsed > 60) elapsed = 60;
+                animation = (animation + (int)(elapsed / 3)) % 360;
+
+                // Ease toward the selected page instead of moving in coarse 12px jumps.
+                int distance = targetSlide - slide;
+                if (distance != 0) {
+                    int step = distance / 4;
+                    if (step == 0) step = distance > 0 ? 1 : -1;
+                    slide += step;
+                    if (Math.abs(targetSlide - slide) <= 1) slide = targetSlide;
+                }
                 repaint();
                 try {
-                    Thread.sleep(80);
+                    Thread.sleep(25); // ~40 updates/sec; capped to keep older phones responsive.
                 } catch (InterruptedException e) {
                     // The MIDlet is pausing.
                 }
@@ -170,10 +218,10 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             g.setColor(0xFFFFFF);
             g.fillRect(63, 11, 2, 2);
             g.fillRect(70, 11, 2, 2);
-            // Wi-Fi, signal and battery are decorative UI indicators for now.
+            // Gingerbread status icons: use the repository's original PNG assets.
             drawWifi(g, w - 104, 5);
-            drawSignal(g, w - 79, 5);
-            drawBattery(g, w - 57, 4);
+            drawAsset(g, signalIcon, w - 71, 11);
+            drawAsset(g, batteryIcon, w - 49, 11);
             g.setColor(0xBFC3C5);
             g.drawArc(w - 29, 5, 13, 13, 0, 300);
             g.drawLine(w - 22, 2, w - 22, 7);
@@ -239,25 +287,12 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             for (col = 0; col < 4; col++) {
                 int xx = x + 22 + (col % 2) * (w / 2);
                 int yy = 65 + (col / 2) * 76;
-                drawAppIcon(g, xx, yy, start + col);
+                drawAsset(g, appIcons[start + col], xx + 16, yy + 16);
                 g.setColor(0xFFFFFF);
                 g.setFont(small);
-                g.drawString(labels[start + col], xx + 16, yy + 39,
+                g.drawString(labels[start + col], xx + 16, yy + 43,
                              Graphics.HCENTER | Graphics.TOP);
             }
-        }
-
-        private void drawAppIcon(Graphics g, int x, int y, int index) {
-            int[] colors = {0x66A9D8, 0x86B74A, 0xD9A23C, 0x8B78B9,
-                            0x5B9E9A, 0xB87575, 0x8296A5, 0x9CA85B};
-            g.setColor(0x202020);
-            g.fillRoundRect(x - 2, y - 2, 36, 36, 8, 8);
-            g.setColor(colors[index]);
-            g.fillRoundRect(x, y, 32, 32, 7, 7);
-            g.setColor(0xFFFFFF);
-            g.setFont(bold);
-            String[] glyphs = {"M", "W", ">", "#", "C", "31", "*", "O"};
-            g.drawString(glyphs[index], x + 16, y + 8, Graphics.HCENTER | Graphics.TOP);
         }
 
         private void drawPageDots(Graphics g, int w, int h) {
@@ -270,14 +305,16 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         }
 
         private void drawDock(Graphics g, int w, int h) {
-            int y = h - 52;
-            g.setColor(0x66000000);
-            g.fillRect(0, y, w, 52);
-            g.setColor(0x454545);
-            g.drawLine(0, y, w, y);
-            drawDockPhone(g, w / 2 - 73, y + 9);
-            drawAppDrawer(g, w / 2 - 16, y + 10);
-            drawBrowser(g, w / 2 + 43, y + 9);
+            int y = h - 39;
+            if (dockBackground != null) {
+                g.drawImage(dockBackground, w / 2, h, Graphics.HCENTER | Graphics.BOTTOM);
+            } else {
+                g.setColor(0x88000000);
+                g.fillRect(0, h - 55, w, 55);
+            }
+            drawAsset(g, phoneDock, w / 2 - 58, y);
+            drawAsset(g, appDrawerDock, w / 2, y);
+            drawAsset(g, browserDock, w / 2 + 58, y);
         }
 
         private void drawDockPhone(Graphics g, int x, int y) {
