@@ -1,3 +1,5 @@
+package androidcoffee;
+
 import javax.microedition.midlet.MIDlet;
 import javax.microedition.lcdui.Canvas;
 import javax.microedition.lcdui.Display;
