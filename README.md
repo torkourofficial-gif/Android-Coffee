@@ -4,7 +4,7 @@ Android Coffee is a Java ME launcher prototype designed around classic Android i
 
 ## Layout
 
-- `src/AndroidCoffeeGingerbread.java` — MIDlet source, outside the version asset folder so NetBeans can compile it normally.
+- `src/androidcoffee/AndroidCoffeeGingerbread.java` — MIDlet source, outside the version asset folder so NetBeans can compile it normally.
 - `gingerbread/` — PNG resources for the Android 2.3 Gingerbread interface.
 - `ice_cream_sandwich/`, `jelly_bean/`, `kitkat/` — reserved resource folders for future interface modules.
 
