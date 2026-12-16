@@ -53,9 +53,10 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         private Image appDrawerDock;
         private Image browserDock;
         private Image dockBackground;
-        private final Image[] wallpaperFrames = new Image[12];
-        private int wallpaperFrame = 0;
+        private GifPlayer wallpaperPlayer;
+        private Image wallpaperFrame;
         private long wallpaperElapsed = 0;
+        private int wallpaperDelay = 100;
         private Image batteryIcon;
         private Image signalIcon;
         private boolean wifiAvailable;
@@ -74,15 +75,14 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             appDrawerDock = loadAsset("launcher_dock.png", 48, 48);
             browserDock = loadAsset("browser.png", 48, 48);
             dockBackground = loadAssetOriginal("dock.png");
-            int frame;
-            for (frame = 0; frame < wallpaperFrames.length; frame++) {
-                String number = frame < 10 ? "0" + frame : "" + frame;
-                Image source = loadAssetOriginal("nexus_frame_" + number + ".png");
-                if (source != null && (source.getWidth() != getWidth()
-                        || source.getHeight() != getHeight())) {
-                    source = scaleImage(source, getWidth(), getHeight());
-                }
-                wallpaperFrames[frame] = source;
+            try {
+                wallpaperPlayer = new GifPlayer("/gingerbread/nexuswallpaper.gif",
+                        getWidth(), getHeight(), 18, 24);
+                wallpaperFrame = wallpaperPlayer.nextFrame();
+                wallpaperDelay = wallpaperPlayer.getFrameDelay();
+            } catch (IOException e) {
+                wallpaperPlayer = null;
+                wallpaperFrame = null;
             }
             batteryIcon = loadAsset("stat_sys_battery_unknown (1).png", 12, 16);
             signalIcon = loadAsset("stat_sys_r_signal_0_cdma.png", 16, 16);
@@ -160,10 +160,23 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                 previous = now;
                 if (elapsed > 60) elapsed = 60;
                 wallpaperElapsed += elapsed;
-                while (wallpaperElapsed >= 100) {
-                    wallpaperElapsed -= 100;
-                    wallpaperFrame++;
-                    if (wallpaperFrame >= wallpaperFrames.length) wallpaperFrame = 0;
+                if (wallpaperPlayer != null && wallpaperElapsed >= wallpaperDelay) {
+                    wallpaperElapsed = 0;
+                    try {
+                        Image next = wallpaperPlayer.nextFrame();
+                        if (next == null) {
+                            wallpaperPlayer.rewind();
+                            next = wallpaperPlayer.nextFrame();
+                        }
+                        if (next != null) {
+                            wallpaperFrame = next;
+                            wallpaperDelay = wallpaperPlayer.getFrameDelay();
+                        }
+                    } catch (IOException e) {
+                        wallpaperPlayer.close();
+                        wallpaperPlayer = null;
+                        wallpaperFrame = null;
+                    }
                 }
 
                 // Ease toward the selected page instead of moving in coarse 12px jumps.
@@ -198,15 +211,10 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             drawDock(g, w, h);
         }
 
-        /*
-         * Animated full-screen Nexus wallpaper. The GIF is pre-decoded into
-         * 12 full-screen PNG frames because MIDP Image.createImage() only
-         * guarantees a static image, not animated-GIF playback.
-         */
+        /* GIF is decoded inside the MIDlet; only the current frame is retained. */
         private void drawWallpaper(Graphics g, int w, int h) {
-            Image frame = wallpaperFrames[wallpaperFrame];
-            if (frame != null) {
-                g.drawImage(frame, 0, 0, Graphics.TOP | Graphics.LEFT);
+            if (wallpaperFrame != null) {
+                g.drawImage(wallpaperFrame, 0, 0, Graphics.TOP | Graphics.LEFT);
             } else {
                 g.setColor(8, 8, 12);
                 g.fillRect(0, 0, w, h);
