@@ -38,6 +38,8 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
     private static final class GingerbreadCanvas extends Canvas implements Runnable {
         private static final int PAGE_COUNT = 5;
         private int page = 2;
+        // Focus IDs: 0-7 app shortcuts, 8-10 dock, 11 home search widget.
+        private int focusedItem = 11;
         private int animation = 0;
         private int slide = 0;
         private int targetSlide = 0;
@@ -231,6 +233,9 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         private void drawPage(Graphics g, int x, int w, int h, int p) {
             if (p == 2) {
                 drawSearchWidget(g, x + 7, 42, w - 14, 42);
+                if (focusedItem == 11) {
+                    drawFocus(g, x + 3, 38, w - 6, 50);
+                }
             } else {
                 drawShortcuts(g, x, w, h, p);
             }
@@ -334,6 +339,9 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             for (col = 0; col < 4; col++) {
                 int xx = x + 22 + (col % 2) * (w / 2);
                 int yy = 65 + (col / 2) * 76;
+                if (focusedItem == start + col) {
+                    drawFocus(g, xx - 8, yy - 7, 64, 70);
+                }
                 drawAsset(g, appIcons[start + col], xx + 24, yy + 24);
                 g.setColor(0xFFFFFF);
                 g.setFont(small);
@@ -359,6 +367,9 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                 g.setColor(0x88000000);
                 g.fillRect(0, h - 55, w, 55);
             }
+            if (focusedItem == 8) drawFocus(g, w / 2 - 82, y - 25, 48, 50);
+            if (focusedItem == 9) drawFocus(g, w / 2 - 24, y - 25, 48, 50);
+            if (focusedItem == 10) drawFocus(g, w / 2 + 34, y - 25, 48, 50);
             drawAsset(g, phoneDock, w / 2 - 58, y);
             drawAsset(g, appDrawerDock, w / 2, y);
             drawAsset(g, browserDock, w / 2 + 58, y);
@@ -416,16 +427,108 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
 
         protected void keyPressed(int keyCode) {
             int action = getGameAction(keyCode);
-            if (action == LEFT) changePage(-1);
-            else if (action == RIGHT) changePage(1);
+            if (action == LEFT) moveFocus(-1, 0);
+            else if (action == RIGHT) moveFocus(1, 0);
+            else if (action == UP) moveFocus(0, -1);
+            else if (action == DOWN) moveFocus(0, 1);
+            else if (action == FIRE || keyCode == KEY_NUM5) activateFocusedItem();
+        }
+
+        /*
+         * D-pad navigation follows the launcher grid. At a horizontal edge,
+         * focus crosses to the neighbouring home screen instead of getting stuck.
+         */
+        private void moveFocus(int dx, int dy) {
+            if (focusedItem >= 0 && focusedItem <= 7) {
+                int local = focusedItem % 4;
+                int row = local / 2;
+                int col = local % 2;
+                if (dx != 0) {
+                    if (dx < 0 && col == 0) {
+                        moveToAdjacentPage(-1, row);
+                        return;
+                    }
+                    if (dx > 0 && col == 1) {
+                        moveToAdjacentPage(1, row);
+                        return;
+                    }
+                    focusedItem += dx;
+                } else if (dy < 0) {
+                    if (row == 0) return;
+                    focusedItem -= 2;
+                } else if (dy > 0) {
+                    if (row == 1) {
+                        focusedItem = 8 + col;
+                    } else {
+                        focusedItem += 2;
+                    }
+                }
+            } else if (focusedItem >= 8 && focusedItem <= 10) {
+                if (dx < 0 && focusedItem > 8) focusedItem--;
+                else if (dx > 0 && focusedItem < 10) focusedItem++;
+                else if (dx < 0) moveToAdjacentPage(-1, 1);
+                else if (dx > 0) moveToAdjacentPage(1, 1);
+                else if (dy < 0) {
+                    if (page == 1) focusedItem = 2;
+                    else if (page == 3) focusedItem = 6;
+                    else if (page == 2) focusedItem = 11;
+                }
+            } else if (focusedItem == 11) {
+                if (dx < 0) moveToAdjacentPage(-1, 0);
+                else if (dx > 0) moveToAdjacentPage(1, 0);
+                else if (dy > 0) focusedItem = 9;
+            }
+            repaint();
+        }
+
+        private void moveToAdjacentPage(int direction, int row) {
+            int next = page + direction;
+            if (next < 0 || next >= PAGE_COUNT) return;
+            page = next;
+            targetSlide = page * getWidth();
+
+            if (page == 1) {
+                // Entering the left app page from the right selects its right column.
+                focusedItem = direction < 0 ? 1 + row * 2 : row * 2;
+            } else if (page == 3) {
+                // Entering the right app page from the left selects its left column.
+                focusedItem = direction > 0 ? 4 + row * 2 : 5 + row * 2;
+            } else if (page == 2) {
+                focusedItem = 11;
+            } else {
+                // The two outer screens are empty, but the dock remains navigable.
+                focusedItem = 9;
+            }
+            repaint();
+        }
+
+        private void activateFocusedItem() {
+            // This prototype currently draws shortcuts only; app launching is not wired yet.
+            if (focusedItem == 9) {
+                if (page == 2) {
+                    page = 1;
+                    focusedItem = 0;
+                } else {
+                    page = 2;
+                    focusedItem = 11;
+                }
+                targetSlide = page * getWidth();
+                repaint();
+            }
+        }
+
+        private void drawFocus(Graphics g, int x, int y, int width, int height) {
+            // Android-style green focus ring with a subtle dark outer edge.
+            g.setColor(0x202020);
+            g.drawRoundRect(x - 2, y - 2, width + 4, height + 4, 10, 10);
+            g.setColor(0xA4D64B);
+            g.drawRoundRect(x, y, width, height, 9, 9);
+            g.setColor(0xD8F5A2);
+            g.drawRoundRect(x + 1, y + 1, width - 2, height - 2, 8, 8);
         }
 
         private void changePage(int direction) {
-            int next = page + direction;
-            if (next < 0) next = 0;
-            if (next >= PAGE_COUNT) next = PAGE_COUNT - 1;
-            page = next;
-            targetSlide = page * getWidth();
+            moveToAdjacentPage(direction, 0);
         }
     }
 }
