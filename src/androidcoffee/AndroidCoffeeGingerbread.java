@@ -426,7 +426,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             g.drawLine(x + 20, y + 20, x + 16, y + 23);
         }
 
-        private void drawAppDrawer(Graphics g, int x, int y) {
+        private void drawAppDrawerIcon(Graphics g, int x, int y) {
             int row;
             int col;
             g.setColor(0xDADADA);
