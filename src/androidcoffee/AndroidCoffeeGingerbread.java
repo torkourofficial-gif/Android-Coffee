@@ -120,9 +120,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             };
             int i;
             for (i = 0; i < drawerIcons.length; i++) {
-                Image icon = loadAsset(files[i], 34, 34);
-                if (icon == null) icon = loadAsset("launcher_dock.png", 34, 34);
-                drawerIcons[i] = icon;
+                drawerIcons[i] = loadAsset(files[i], 34, 34);
             }
         }
 
@@ -483,7 +481,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                 }
                 g.setColor(0xFFFFFF);
                 g.setFont(small);
-                drawDrawerLabel(g, drawerLabels[index], cx, cy + 39, cellW - 2);
+                drawDrawerLabel(g, drawerLabels[index], cx, cy + 37, cellW - 4);
             }
             int hx = w / 2;
             int hy = h - 17;
@@ -516,13 +514,30 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         }
 
         private void drawDrawerLabel(Graphics g, String value, int cx, int y, int maxWidth) {
-            String text = value;
-            if (g.getFont().stringWidth(text) > maxWidth) {
-                int cut = text.length();
-                while (cut > 1 && g.getFont().stringWidth(text.substring(0, cut) + "...") > maxWidth) cut--;
-                text = text.substring(0, cut) + "...";
+            String first = value;
+            String second = null;
+            int split = value.lastIndexOf(' ');
+            if (g.getFont().stringWidth(value) > maxWidth && split > 0) {
+                first = value.substring(0, split);
+                second = value.substring(split + 1);
+                if (g.getFont().stringWidth(first) > maxWidth) {
+                    first = value.substring(0, Math.min(8, value.length()));
+                    second = value.substring(Math.min(8, value.length()));
+                }
             }
-            g.drawString(text, cx, y, Graphics.HCENTER | Graphics.TOP);
+            if (g.getFont().stringWidth(first) > maxWidth) {
+                while (first.length() > 2 && g.getFont().stringWidth(first + "...") > maxWidth) {
+                    first = first.substring(0, first.length() - 1);
+                }
+                first = first + "...";
+            }
+            g.drawString(first, cx, y, Graphics.HCENTER | Graphics.TOP);
+            if (second != null) {
+                while (second.length() > 2 && g.getFont().stringWidth(second) > maxWidth) {
+                    second = second.substring(0, second.length() - 1);
+                }
+                g.drawString(second, cx, y + 10, Graphics.HCENTER | Graphics.TOP);
+            }
         }
 
         private void toggleDrawer() {
