@@ -472,18 +472,47 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                     g.setColor(0xB9D8FF);
                     g.drawRoundRect(col * cellW + 2, cy - 2, cellW - 4, rowH - 2, 7, 7);
                 }
-                drawAsset(g, drawerIcons[index], cx, cy + 17);
+                if (drawerIcons[index] != null) {
+                    if (drawerProgress < 90) {
+                        g.drawImage(drawerIcons[index], cx - 1, cy + 16, Graphics.HCENTER | Graphics.VCENTER);
+                        g.drawImage(drawerIcons[index], cx + 1, cy + 18, Graphics.HCENTER | Graphics.VCENTER);
+                    }
+                    drawAsset(g, drawerIcons[index], cx, cy + 17);
+                } else {
+                    drawFallbackAppIcon(g, index, cx, cy + 17);
+                }
                 g.setColor(0xFFFFFF);
                 g.setFont(small);
                 drawDrawerLabel(g, drawerLabels[index], cx, cy + 39, cellW - 2);
             }
             int hx = w / 2;
             int hy = h - 17;
+            if (drawerFocus == 20) {
+                g.setColor(0x557FAE);
+                g.fillRoundRect(hx - 18, hy - 17, 36, 30, 7, 7);
+                g.setColor(0xB9D8FF);
+                g.drawRoundRect(hx - 18, hy - 17, 36, 30, 7, 7);
+            }
             g.setColor(0xCCCCCC);
             g.fillTriangle(hx - 9, hy - 2, hx, hy - 10, hx + 9, hy - 2);
             g.fillRect(hx - 6, hy - 2, 12, 10);
             g.setColor(0x333333);
             g.fillRect(hx - 1, hy + 2, 3, 6);
+        }
+
+        private void drawFallbackAppIcon(Graphics g, int index, int cx, int cy) {
+            int[] colors = {0x526A87,0x3366AA,0x777777,0x666666,0x527AA0,
+                0x333333,0x555555,0x668899,0xD8A52B,0x65B82E,
+                0x2255A0,0x4C8A54,0x666666,0xC94B43,0x3C9B70,
+                0x5B8AC5,0x3987C8,0x4E8CBB,0x65B83D,0xCC5544};
+            g.setColor(colors[index]);
+            g.fillRoundRect(cx - 16, cy - 16, 32, 32, 6, 6);
+            g.setColor(0xFFFFFF);
+            g.drawRoundRect(cx - 16, cy - 16, 32, 32, 6, 6);
+            g.setFont(bold);
+            String[] marks = {"S","g","♪","=","C","●","A","C","@","↓",
+                "E","T","▣","M","B","T","M","N","☎","▶"};
+            g.drawString(marks[index], cx, cy - 7, Graphics.HCENTER | Graphics.TOP);
         }
 
         private void drawDrawerLabel(Graphics g, String value, int cx, int y, int maxWidth) {
@@ -536,7 +565,11 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                 else if (action == RIGHT && drawerFocus % 4 < 3) drawerFocus++;
                 else if (action == UP && drawerFocus >= 4) drawerFocus -= 4;
                 else if (action == DOWN && drawerFocus < 16) drawerFocus += 4;
-                else if (action == FIRE || keyCode == KEY_NUM5) { /* app selection placeholder */ }
+                else if (action == DOWN && drawerFocus >= 16 && drawerFocus <= 19) drawerFocus = 20;
+                else if (action == UP && drawerFocus == 20) drawerFocus = 18;
+                else if (action == FIRE || keyCode == KEY_NUM5) {
+                    if (drawerFocus == 20) toggleDrawer();
+                }
                 else if (keyCode == KEY_NUM0 || keyCode == KEY_SOFTKEY2) toggleDrawer();
                 repaint();
                 return;
