@@ -40,6 +40,21 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         private int page = 2;
         // Focus IDs: 0-7 app shortcuts, 8-10 dock, 11 home search widget.
         private int focusedItem = 11;
+        private boolean drawerOpen;
+        private int drawerProgress;
+        private int drawerTarget;
+        private int drawerFocus;
+        private final String[] drawerLabels = {
+            "Ajustes", "Búsqueda de Google", "Búsqueda por voz", "Calculadora",
+            "Calendario", "Cámara", "Car Home", "Contactos",
+            "Correo", "Descargas", "Earth", "Etiquetas",
+            "Galería", "Gmail", "Google Libros", "Google Talk",
+            "Mapas", "Navigation", "Teléfono", "YouTube"
+        };
+        private final Image[] drawerIcons = new Image[20];
+        private int[] drawerOverlayPixels;
+        private Image drawerOverlay;
+        private Graphics drawerOverlayGraphics;
         private int animation = 0;
         private int slide = 0;
         private int targetSlide = 0;
@@ -73,6 +88,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             appIcons[5] = loadAsset("calendar.png", 48, 48);
             appIcons[6] = loadAsset("settings.png", 48, 48);
             appIcons[7] = loadAsset("video_recorder.png", 48, 48);
+            loadDrawerIcons();
             phoneDock = loadAsset("phone_dock.png", 48, 48);
             appDrawerDock = loadAsset("launcher_dock.png", 48, 48);
             browserDock = loadAsset("browser.png", 48, 48);
@@ -89,6 +105,25 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             batteryIcon = loadAsset("stat_sys_battery_unknown (1).png", 12, 16);
             signalIcon = loadAsset("stat_sys_r_signal_0_cdma.png", 16, 16);
             wifiAvailable = detectWifiSupport();
+            drawerOverlayPixels = new int[getWidth() * getHeight()];
+            drawerOverlay = Image.createImage(getWidth(), getHeight());
+            drawerOverlayGraphics = drawerOverlay.getGraphics();
+        }
+
+        private void loadDrawerIcons() {
+            String[] files = {
+                "settings.png", "browser.png", "audio_recorder.png", "calculator.png",
+                "calendar.png", "video_recorder.png", "contacts.png", "contacts.png",
+                "sms.png", "downloads.png", "browser.png", "contacts.png",
+                "gallery.png", "sms.png", "books.png", "sms.png",
+                "earth.png", "navigation.png", "phone_dock.png", "video_recorder.png"
+            };
+            int i;
+            for (i = 0; i < drawerIcons.length; i++) {
+                Image icon = loadAsset(files[i], 34, 34);
+                if (icon == null) icon = loadAsset("launcher_dock.png", 34, 34);
+                drawerIcons[i] = icon;
+            }
         }
 
         private Image loadAssetOriginal(String name) {
@@ -181,6 +216,14 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                     }
                 }
 
+                if (drawerProgress != drawerTarget) {
+                    int d = drawerTarget - drawerProgress;
+                    int step = d / 4;
+                    if (step == 0) step = d > 0 ? 1 : -1;
+                    drawerProgress += step;
+                    if (Math.abs(drawerTarget - drawerProgress) <= 1) drawerProgress = drawerTarget;
+                }
+
                 // Ease toward the selected page instead of moving in coarse 12px jumps.
                 int distance = targetSlide - slide;
                 if (distance != 0) {
@@ -211,6 +254,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             drawStatusBar(g, w);
             drawPageDots(g, w, h);
             drawDock(g, w, h);
+            if (drawerProgress > 0) drawAppDrawer(g, w, h);
         }
 
         /* GIF is decoded inside the MIDlet; only the current frame is retained. */
@@ -404,6 +448,60 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
             g.drawLine(x + 13, y + 1, x + 13, y + 25);
         }
 
+        private void drawAppDrawer(Graphics g, int w, int h) {
+            int alpha = drawerProgress * 255 / 100;
+            int i;
+            for (i = 0; i < drawerOverlayPixels.length; i++) {
+                drawerOverlayPixels[i] = alpha << 24;
+            }
+            drawerOverlayGraphics.drawRGB(drawerOverlayPixels, 0, w, 0, 0, w, h, true);
+            g.drawImage(drawerOverlay, 0, 0, Graphics.TOP | Graphics.LEFT);
+            if (drawerProgress < 35) return;
+            int cellW = w / 4;
+            int top = 20;
+            int rowH = (h - 55) / 5;
+            int index;
+            for (index = 0; index < drawerLabels.length; index++) {
+                int col = index % 4;
+                int row = index / 4;
+                int cx = col * cellW + cellW / 2;
+                int cy = top + row * rowH;
+                if (index == drawerFocus) {
+                    g.setColor(0x557FAE);
+                    g.fillRoundRect(col * cellW + 2, cy - 2, cellW - 4, rowH - 2, 7, 7);
+                    g.setColor(0xB9D8FF);
+                    g.drawRoundRect(col * cellW + 2, cy - 2, cellW - 4, rowH - 2, 7, 7);
+                }
+                drawAsset(g, drawerIcons[index], cx, cy + 17);
+                g.setColor(0xFFFFFF);
+                g.setFont(small);
+                drawDrawerLabel(g, drawerLabels[index], cx, cy + 39, cellW - 2);
+            }
+            int hx = w / 2;
+            int hy = h - 17;
+            g.setColor(0xCCCCCC);
+            g.fillTriangle(hx - 9, hy - 2, hx, hy - 10, hx + 9, hy - 2);
+            g.fillRect(hx - 6, hy - 2, 12, 10);
+            g.setColor(0x333333);
+            g.fillRect(hx - 1, hy + 2, 3, 6);
+        }
+
+        private void drawDrawerLabel(Graphics g, String value, int cx, int y, int maxWidth) {
+            String text = value;
+            if (g.getFont().stringWidth(text) > maxWidth) {
+                int cut = text.length();
+                while (cut > 1 && g.getFont().stringWidth(text.substring(0, cut) + "...") > maxWidth) cut--;
+                text = text.substring(0, cut) + "...";
+            }
+            g.drawString(text, cx, y, Graphics.HCENTER | Graphics.TOP);
+        }
+
+        private void toggleDrawer() {
+            drawerOpen = !drawerOpen;
+            drawerTarget = drawerOpen ? 100 : 0;
+            if (drawerOpen) drawerFocus = 0;
+        }
+
         protected void pointerPressed(int x, int y) {
             touchX = x;
             touchY = y;
@@ -412,14 +510,19 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         protected void pointerReleased(int x, int y) {
             if (touchX >= 0) {
                 int dx = x - touchX;
-                if (Math.abs(dx) > 25) {
+                if (drawerOpen) {
+                    if (Math.abs(dx) <= 25 && y > getHeight() - 42) {
+                        toggleDrawer();
+                    } else if (Math.abs(dx) <= 25) {
+                        int col = x / (getWidth() / 4);
+                        int row = (y - 20) / ((getHeight() - 55) / 5);
+                        if (row >= 0 && row < 5 && col >= 0 && col < 4) drawerFocus = row * 4 + col;
+                    }
+                } else if (Math.abs(dx) > 25) {
                     changePage(dx < 0 ? 1 : -1);
                 } else if (touchY > getHeight() - 55 && x > getWidth() / 2 - 30
                            && x < getWidth() / 2 + 30) {
-                    // App drawer shortcut: move to the first app page.
-                    page = (page == 1 || page == 3) ? 2 : 1;
-                    focusedItem = (page == 2) ? 11 : 0;
-                    targetSlide = page * getWidth();
+                    toggleDrawer();
                 }
             }
             touchX = -1;
@@ -428,6 +531,16 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
 
         protected void keyPressed(int keyCode) {
             int action = getGameAction(keyCode);
+            if (drawerOpen) {
+                if (action == LEFT && drawerFocus % 4 > 0) drawerFocus--;
+                else if (action == RIGHT && drawerFocus % 4 < 3) drawerFocus++;
+                else if (action == UP && drawerFocus >= 4) drawerFocus -= 4;
+                else if (action == DOWN && drawerFocus < 16) drawerFocus += 4;
+                else if (action == FIRE || keyCode == KEY_NUM5) { /* app selection placeholder */ }
+                else if (keyCode == KEY_NUM0 || keyCode == KEY_SOFTKEY2) toggleDrawer();
+                repaint();
+                return;
+            }
             if (action == LEFT) moveFocus(-1, 0);
             else if (action == RIGHT) moveFocus(1, 0);
             else if (action == UP) moveFocus(0, -1);
@@ -504,16 +617,8 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
         }
 
         private void activateFocusedItem() {
-            // This prototype currently draws shortcuts only; app launching is not wired yet.
             if (focusedItem == 9) {
-                if (page == 2) {
-                    page = 1;
-                    focusedItem = 0;
-                } else {
-                    page = 2;
-                    focusedItem = 11;
-                }
-                targetSlide = page * getWidth();
+                toggleDrawer();
                 repaint();
             }
         }
