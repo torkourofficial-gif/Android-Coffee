@@ -112,11 +112,11 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
 
         private void loadDrawerIcons() {
             String[] files = {
-                "settings.png", "browser.png", null, "calculator.png",
+                "settings.png", "browser.png", "voice_search.png", "calculator.png",
                 "calendar.png", "camera.png", null, "contacts.png",
                 "email.png", null, null, null,
-                "gallery.png", null, null, null,
-                null, null, "phone.png", null
+                "gallery.png", "gmail.png", null, "talk.png",
+                "maps.png", null, "phone.png", "youtube.png"
             };
             int i;
             for (i = 0; i < drawerIcons.length; i++) {
