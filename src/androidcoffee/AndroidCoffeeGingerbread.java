@@ -475,13 +475,13 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                         g.drawImage(drawerIcons[index], cx - 1, cy + 16, Graphics.HCENTER | Graphics.VCENTER);
                         g.drawImage(drawerIcons[index], cx + 1, cy + 18, Graphics.HCENTER | Graphics.VCENTER);
                     }
-                    drawAsset(g, drawerIcons[index], cx, cy + 17);
+                    drawAsset(g, drawerIcons[index], cx, cy + 14);
                 } else {
-                    drawFallbackAppIcon(g, index, cx, cy + 17);
+                    drawFallbackAppIcon(g, index, cx, cy + 14);
                 }
                 g.setColor(0xFFFFFF);
                 g.setFont(small);
-                drawDrawerLabel(g, drawerLabels[index], cx, cy + 37, cellW - 4);
+                drawDrawerLabel(g, drawerLabels[index], cx, cy + 33, cellW - 4);
             }
             int hx = w / 2;
             int hy = h - 17;
@@ -536,7 +536,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                 while (second.length() > 2 && g.getFont().stringWidth(second) > maxWidth) {
                     second = second.substring(0, second.length() - 1);
                 }
-                g.drawString(second, cx, y + 10, Graphics.HCENTER | Graphics.TOP);
+                g.drawString(second, cx, y + 9, Graphics.HCENTER | Graphics.TOP);
             }
         }
 
@@ -585,7 +585,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                 else if (action == FIRE || keyCode == KEY_NUM5) {
                     if (drawerFocus == 20) toggleDrawer();
                 }
-                else if (keyCode == KEY_NUM0 || keyCode == KEY_SOFTKEY2) toggleDrawer();
+                else if (keyCode == KEY_NUM0) toggleDrawer();
                 repaint();
                 return;
             }
