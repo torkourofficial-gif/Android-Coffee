@@ -236,7 +236,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                 if (focusedItem == 11) {
                     drawFocus(g, x + 3, 38, w - 6, 50);
                 }
-            } else {
+            } else if (p == 1 || p == 3) {
                 drawShortcuts(g, x, w, h, p);
             }
         }
@@ -418,6 +418,7 @@ public final class AndroidCoffeeGingerbread extends MIDlet {
                            && x < getWidth() / 2 + 30) {
                     // App drawer shortcut: move to the first app page.
                     page = (page == 1 || page == 3) ? 2 : 1;
+                    focusedItem = (page == 2) ? 11 : 0;
                     targetSlide = page * getWidth();
                 }
             }
